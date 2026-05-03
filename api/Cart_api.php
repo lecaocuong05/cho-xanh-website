@@ -24,12 +24,19 @@ class CartApi extends Api {
                 break;
 
             case 'add':
-                $user_id = $this->input['user_id'] ?? 0;
-                $product_id = $this->input['product_id'] ?? 0;
-                $quantity = $this->input['quantity'] ?? 1;
+                $user_id = intval($this->input['user_id'] ?? 0);
+                $product_id = intval($this->input['product_id'] ?? 0);
+                $quantity = intval($this->input['quantity'] ?? 1);
+
+                if ($user_id <= 0 || $product_id <= 0) {
+                    $this->response(false, [], "Dữ liệu không hợp lệ");
+                    return;
+                }
+
                 $cart_id = $this->cartModel->getOrCreateCart($user_id);
                 $success = $this->cartModel->addItem($cart_id, $product_id, $quantity);
-                $this->response($success, [], $success ? "Đã thêm" : "Lỗi");
+
+                $this->response($success);
                 break;
 
             case 'update':

@@ -17,43 +17,74 @@ class OrderController extends Controller {
     /**
      * Payment page
      */
-    public function payment() {
-        $this->requireLogin();
-        
-        $user_id = $this->getUserId();
-        $cart_id = $this->cartModel->getOrCreateCart($user_id);
-        $items = $this->cartModel->getCartItems($cart_id);
-        $total = $this->cartModel->getCartTotal($cart_id);
-        
-        $error = '';
-        $success = '';
-        
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            if (empty($items)) {
-                $error = 'Giỏ hàng trống';
-            } else {
-                // Create order
-                $orderId = $this->orderModel->createFromCart($user_id, $items, $total);
-                
-                if ($orderId) {
-                    // Clear cart
-                    $this->cartModel->clearCart($cart_id);
-                    $success = 'Đặt hàng thành công! Mã đơn hàng: #' . $orderId;
-                    $items = [];
-                    $total = 0;
-                } else {
-                    $error = 'Đặt hàng thất bại';
-                }
+  public function payment() {
+    $this->requireLogin();
+    
+    $user_id = $this->getUserId();
+    $cart_id = $this->cartModel->getOrCreateCart($user_id);
+
+    // lấy ids từ URL
+    $ids = $_GET['ids'] ?? '';
+
+    $idsArray = array_filter(explode(',', $ids), function($id) {
+        return is_numeric($id);
+    });
+
+    $idsArray = array_map('intval', $idsArray);
+
+    // lấy toàn bộ cart
+    $items = $this->cartModel->getCartItems($cart_id);
+
+    // 🔥 LỌC ITEM
+    if (!empty($idsArray)) {
+        $filtered = [];
+
+        foreach ($items as $item) {
+            if (in_array((int)$item['product_id'], $idsArray)) {
+                $filtered[] = $item;
             }
         }
-        
-        $this->view('order/payment', [
-            'items' => $items,
-            'total' => $total,
-            'error' => $error,
-            'success' => $success
-        ]);
+
+        $items = $filtered;
     }
+
+    // 🔥 TÍNH TOTAL (đặt ngoài if)
+    $total = 0;
+    foreach ($items as $it) {
+        $total += $it['price'] * $it['quantity'];
+    }
+
+    $error = '';
+    $success = '';
+    
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (empty($items)) {
+            $error = 'Giỏ hàng trống';
+        } else {
+            $orderId = $this->orderModel->createFromCart($user_id, $items, $total);
+            
+            if ($orderId) {
+                // chỉ xóa sản phẩm đã chọn
+                foreach ($idsArray as $product_id) {
+                    $this->cartModel->removeByProduct($cart_id, $product_id);
+                }
+
+                $success = 'Đặt hàng thành công! Mã đơn hàng: #' . $orderId;
+                $items = [];
+                $total = 0;
+            } else {
+                $error = 'Đặt hàng thất bại';
+            }
+        }
+    }
+    
+    $this->view('order/payment', [
+        'items' => $items,
+        'total' => $total,
+        'error' => $error,
+        'success' => $success
+    ]);
+}
     
     /**
      * Admin orders list

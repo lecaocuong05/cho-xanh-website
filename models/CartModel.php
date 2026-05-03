@@ -52,7 +52,7 @@ class CartModel extends Model {
 
     public function getItems($cart_id) {
         $cart_id = intval($cart_id);
-        $sql = "SELECT ci.id AS cart_item_id, ci.quantity, p.name, p.price, p.image 
+        $sql = "SELECT ci.id AS cart_item_id, ci.product_id, ci.quantity, p.name, p.price, p.image 
                 FROM cart_items ci 
                 JOIN products p ON ci.product_id = p.id 
                 WHERE ci.cart_id = $cart_id";
@@ -71,7 +71,7 @@ class CartModel extends Model {
     $safe_cart_id = intval($cart_id);
     
     // 2. Viết câu SQL nối chuỗi trực tiếp
-    $sql = "SELECT ci.*, p.name, p.price 
+    $sql = "SELECT ci.id, ci.product_id, ci.quantity, p.name, p.price
             FROM cart_items ci 
             JOIN products p ON ci.product_id = p.id 
             WHERE ci.cart_id = $safe_cart_id";
@@ -114,5 +114,15 @@ public function clearCart($cart_id) {
     $safe_cart_id = intval($cart_id);
     $sql = "DELETE FROM cart_items WHERE cart_id = $safe_cart_id";
     return $this->db->query($sql);
+}
+
+public function removeByProduct($cart_id, $product_id) {
+    $cart_id = intval($cart_id);
+    $product_id = intval($product_id);
+
+    $sql = "DELETE FROM cart_items 
+            WHERE cart_id = $cart_id AND product_id = $product_id";
+
+    return $this->conn->query($sql);
 }
 }

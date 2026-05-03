@@ -75,5 +75,27 @@ class CartController extends Controller {
         }
         $this->redirect('index.php?page=cart');
     }
+   public function checkout() {
+    $this->requireLogin();
+
+    $ids = $_GET['ids'] ?? '';
+
+    if (empty($ids)) {
+        $this->redirect('index.php?page=cart');
+    }
+
+    // lọc id hợp lệ
+    $idsArray = array_filter(explode(',', $ids), function($id) {
+        return is_numeric($id);
+    });
+
+    if (empty($idsArray)) {
+        $this->redirect('index.php?page=cart');
+    }
+
+    $ids = implode(',', $idsArray);
+
+    $this->redirect('index.php?page=payment&ids=' . $ids);
+}
 }
 ?>

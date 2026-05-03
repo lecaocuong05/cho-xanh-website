@@ -32,6 +32,7 @@ class App {
         'cart_add' => ['CartController', 'add'],
         'cart_update' => ['CartController', 'update'],
         'cart_remove' => ['CartController', 'remove'],
+        'cart_checkout' => ['CartController', 'checkout'],
         
         // User/Auth
         'login' => ['UserController', 'login'],
